@@ -1,4 +1,4 @@
-# torrent-search
+# laingine
 
 A small search engine whose only job is to search torrents. It queries public
 sources that publish torrents on purpose, builds a real magnet link for every

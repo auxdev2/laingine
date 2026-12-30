@@ -31,8 +31,8 @@ button. A source filter narrows the search to one of the three.
 # python is already on Arch; install it only if you removed it
 sudo pacman -S --needed python
 
-git clone https://github.com/auxdev2/torrent-search.git
-cd torrent-search
+git clone https://github.com/auxdev2/laingine.git
+cd laingine
 
 # start the server (127.0.0.1:8080 by default)
 python3 torrent_search.py --open
@@ -51,16 +51,16 @@ python3 torrent_search.py --check              # query every source once and pri
 
 ### Run it as a user service (optional)
 
-`~/.config/systemd/user/torrent-search.service`:
+`~/.config/systemd/user/laingine.service`:
 
 ```ini
 [Unit]
-Description=torrent-search
+Description=laingine
 After=network-online.target
 
 [Service]
-WorkingDirectory=%h/torrent-search
-ExecStart=/usr/bin/python3 %h/torrent-search/torrent_search.py --port 8080
+WorkingDirectory=%h/laingine
+ExecStart=/usr/bin/python3 %h/laingine/torrent_search.py --port 8080
 Restart=on-failure
 
 [Install]
@@ -69,7 +69,7 @@ WantedBy=default.target
 
 ```bash
 systemctl --user daemon-reload
-systemctl --user enable --now torrent-search
+systemctl --user enable --now laingine
 ```
 
 ## How it works

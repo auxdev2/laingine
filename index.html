@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>torrent-search — public, legal torrents</title>
+<style>
+  :root {
+    --bg: #0e1116;
+    --panel: #161b23;
+    --panel-2: #1c232d;
+    --line: #263040;
+    --text: #e6edf3;
+    --muted: #8b98a9;
+    --accent: #4fd1c5;
+    --accent-dim: #2c7a74;
+    --warn: #f0b429;
+    --error: #f2777a;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .wrap { max-width: 940px; margin: 0 auto; padding: 28px 20px 80px; }
+  header h1 {
+    font-size: 26px;
+    margin: 0 0 6px;
+    letter-spacing: -0.4px;
+    font-weight: 650;
+  }
+  header h1 span { color: var(--accent); }
+  header p { margin: 0; color: var(--muted); font-size: 13.5px; }
+  header p strong { color: var(--text); font-weight: 550; }
+
+  form.search { display: flex; gap: 8px; margin: 22px 0 14px; }
+  form.search input[type="search"] {
+    flex: 1;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    color: var(--text);
+    padding: 13px 15px;
+    font-size: 15.5px;
+    outline: none;
+  }
+  form.search input[type="search"]:focus {
+    border-color: var(--accent-dim);
+    box-shadow: 0 0 0 3px rgba(79, 209, 197, 0.12);
+  }
+  form.search button {
+    background: var(--accent);
+    color: #06231f;
+    border: 0;
+    border-radius: var(--radius);
+    padding: 0 20px;
+    font-size: 15px;
+    font-weight: 650;
+    cursor: pointer;
+  }
+  form.search button:hover { background: #63ded2; }
+  form.search button:disabled { opacity: 0.55; cursor: progress; }
+
+  .filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 18px; }
+  .filters .label { color: var(--muted); font-size: 12.5px; text-transform: uppercase; letter-spacing: 0.08em; margin-right: 2px; }
+  .chip {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    color: var(--muted);
+    border-radius: 999px;
+    padding: 6px 13px;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .chip:hover { color: var(--text); border-color: #33405280; }
+  .chip[aria-pressed="true"] {
+    background: rgba(79, 209, 197, 0.12);
+    border-color: var(--accent-dim);
+    color: var(--accent);
+  }
+
+  .status { color: var(--muted); font-size: 13px; min-height: 20px; margin-bottom: 14px; }
+  .status .warn { color: var(--warn); }
+  .status .err { color: var(--error); }
+
+  ol.results { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  li.hit {
+    min-width: 0;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+  }
+  li.hit h2 {
+    font-size: 15.5px;
+    font-weight: 600;
+    margin: 0 0 8px;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+  .meta { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; color: var(--muted); font-size: 12.5px; }
+  .badge {
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 2px 8px;
+    color: var(--text);
+    background: var(--panel-2);
+    font-size: 11.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .magnet { margin-top: 11px; display: flex; gap: 8px; align-items: center; min-width: 0; }
+  .magnet code {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    background: #0b0f14;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    padding: 7px 10px;
+    color: #9fb3c8;
+    font: 12px/1.4 ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, monospace;
+  }
+  .magnet button {
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    color: var(--text);
+    border-radius: 7px;
+    padding: 7px 11px;
+    font-size: 12.5px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .magnet button:hover { border-color: var(--accent-dim); color: var(--accent); }
+  .magnet button.copied { color: var(--accent); border-color: var(--accent-dim); }
+  .magnet a.file { font-size: 12.5px; white-space: nowrap; }
+  .nomagnet { margin-top: 11px; font-size: 12.5px; color: var(--warn); }
+
+  .empty { color: var(--muted); padding: 26px 0; }
+  .empty strong { color: var(--text); font-weight: 550; }
+  .hint { color: var(--muted); font-size: 13px; padding: 4px 0 0; }
+  footer { margin-top: 34px; color: var(--muted); font-size: 12.5px; border-top: 1px solid var(--line); padding-top: 16px; }
+  footer p { margin: 0 0 6px; }
+  .spinner {
+    display: inline-block; width: 13px; height: 13px; margin-right: 7px;
+    border: 2px solid var(--line); border-top-color: var(--accent);
+    border-radius: 50%; animation: spin 0.8s linear infinite; vertical-align: -2px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>torrent<span>-search</span></h1>
+    <p>Public, legal sources only: <strong>Internet Archive</strong> · <strong>Academic Torrents</strong> · <strong>Debian, Ubuntu &amp; Fedora ISO mirrors</strong></p>
+  </header>
+
+  <form class="search" id="search-form" autocomplete="off">
+    <input type="search" id="q" name="q" placeholder="Search torrents… e.g. debian netinst, public domain films, protein dataset"
+           aria-label="Search torrents" spellcheck="false">
+    <button type="submit" id="go">Search</button>
+  </form>
+
+  <div class="filters" id="filters" role="group" aria-label="Filter by source">
+    <span class="label">Source</span>
+  </div>
+
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+  <ol class="results" id="results"></ol>
+
+  <footer>
+    <p>Every result comes from a source that publishes torrents on purpose. No piracy indexers are queried and nothing is scraped from them.</p>
+    <p>Magnet links are built from each item's real infohash: the Internet Archive's own <code>btih</code> metadata, Academic Torrents' feed, or the distro's <code>.torrent</code> file. Press <kbd>/</kbd> to search.</p>
+  </footer>
+</div>
+
+<script>
+const state = { source: "all", sources: [], busy: false };
+
+const el = {
+  form: document.getElementById("search-form"),
+  q: document.getElementById("q"),
+  go: document.getElementById("go"),
+  filters: document.getElementById("filters"),
+  status: document.getElementById("status"),
+  results: document.getElementById("results"),
+};
+
+function formatSize(bytes) {
+  if (!bytes || bytes < 0) return "";
+  const units = ["B", "KB", "MB", "GB", "TB", "PB"];
+  let value = bytes;
+  for (const unit of units) {
+    if (value < 1024 || unit === units[units.length - 1]) {
+      if (unit === "B") return `${Math.round(value)} B`;
+      return `${value < 10 ? value.toFixed(1) : Math.round(value)} ${unit}`;
+    }
+    value /= 1024;
+  }
+  return `${bytes} B`;
+}
+
+async function copyText(text, button) {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch (err) {
+    const area = document.createElement("textarea");
+    area.value = text;
+    area.setAttribute("readonly", "");
+    area.style.position = "fixed";
+    area.style.opacity = "0";
+    document.body.appendChild(area);
+    area.select();
+    document.execCommand("copy");
+    document.body.removeChild(area);
+  }
+  const label = button.textContent;
+  button.textContent = "Copied";
+  button.classList.add("copied");
+  setTimeout(() => { button.textContent = label; button.classList.remove("copied"); }, 1400);
+}
+
+function renderFilters() {
+  const options = [{ id: "all", name: "All sources" }, ...state.sources];
+  el.filters.querySelectorAll(".chip").forEach((chip) => chip.remove());
+  for (const option of options) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "chip";
+    button.textContent = option.name;
+    button.setAttribute("aria-pressed", String(state.source === option.id));
+    button.addEventListener("click", () => {
+      state.source = option.id;
+      renderFilters();
+      const query = el.q.value.trim();
+      if (query) search(query);
+    });
+    el.filters.appendChild(button);
+  }
+}
+
+function renderHit(hit) {
+  const li = document.createElement("li");
+  li.className = "hit";
+
+  const title = document.createElement("h2");
+  if (hit.details_url) {
+    const link = document.createElement("a");
+    link.href = hit.details_url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = hit.title;
+    title.appendChild(link);
+  } else {
+    title.textContent = hit.title;
+  }
+  li.appendChild(title);
+
+  const meta = document.createElement("div");
+  meta.className = "meta";
+  const badge = document.createElement("span");
+  badge.className = "badge";
+  badge.textContent = hit.source_name;
+  meta.appendChild(badge);
+  const bits = [];
+  if (hit.size) bits.push(formatSize(hit.size_bytes));
+  if (hit.date) bits.push(hit.date);
+  if (hit.category) bits.push(hit.category);
+  for (const bit of bits) {
+    const span = document.createElement("span");
+    span.textContent = bit;
+    meta.appendChild(span);
+  }
+  li.appendChild(meta);
+
+  if (hit.magnet) {
+    const row = document.createElement("div");
+    row.className = "magnet";
+    const code = document.createElement("code");
+    code.textContent = hit.magnet;
+    code.title = hit.magnet;
+    const copy = document.createElement("button");
+    copy.type = "button";
+    copy.textContent = "Copy magnet";
+    copy.addEventListener("click", () => copyText(hit.magnet, copy));
+    row.append(code, copy);
+    if (hit.torrent_url) {
+      const file = document.createElement("a");
+      file.className = "file";
+      file.href = hit.torrent_url;
+      file.target = "_blank";
+      file.rel = "noopener noreferrer";
+      file.textContent = ".torrent";
+      row.appendChild(file);
+    }
+    li.appendChild(row);
+  } else {
+    const note = document.createElement("div");
+    note.className = "nomagnet";
+    note.textContent = "No infohash could be read from this item right now — open the source page instead.";
+    li.appendChild(note);
+  }
+  return li;
+}
+
+function renderStatus(payload) {
+  el.status.textContent = "";
+  if (!payload) return;
+  const count = payload.results.length;
+  const line = document.createElement("span");
+  line.textContent = count
+    ? `${count} result${count === 1 ? "" : "s"} in ${(payload.elapsed_ms / 1000).toFixed(1)}s — `
+    : `No results in ${(payload.elapsed_ms / 1000).toFixed(1)}s — `;
+  el.status.appendChild(line);
+  payload.sources.forEach((report, index) => {
+    const span = document.createElement("span");
+    if (report.status === "error") {
+      span.className = "err";
+      span.textContent = `${report.name}: ${report.error}`;
+    } else if (report.status === "empty") {
+      span.className = "warn";
+      span.textContent = `${report.name}: no hits`;
+    } else {
+      span.textContent = `${report.name}: ${report.count}`;
+    }
+    el.status.appendChild(span);
+    if (index < payload.sources.length - 1) el.status.appendChild(document.createTextNode(" · "));
+  });
+}
+
+function setBusy(busy) {
+  state.busy = busy;
+  el.go.disabled = busy;
+  if (busy) {
+    el.status.textContent = "";
+    const span = document.createElement("span");
+    span.className = "spinner";
+    el.status.appendChild(span);
+    el.status.appendChild(document.createTextNode("Searching public sources…"));
+  }
+}
+
+async function search(query) {
+  if (state.busy) return;
+  setBusy(true);
+  el.results.textContent = "";
+  const params = new URLSearchParams({ q: query, limit: "20" });
+  if (state.source !== "all") params.set("source", state.source);
+  history.replaceState(null, "", `?${params.toString()}`);
+  try {
+    const response = await fetch(`/api/search?${params.toString()}`);
+    const payload = await response.json();
+    if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`);
+    renderStatus(payload);
+    if (!payload.results.length) {
+      const empty = document.createElement("li");
+      empty.className = "empty";
+      empty.textContent = "Nothing matched. Try fewer or broader words, or switch the source filter.";
+      el.results.appendChild(empty);
+    } else {
+      payload.results.forEach((hit) => el.results.appendChild(renderHit(hit)));
+    }
+  } catch (err) {
+    el.status.textContent = "";
+    const span = document.createElement("span");
+    span.className = "err";
+    span.textContent = `Search failed: ${err.message}`;
+    el.status.appendChild(span);
+  } finally {
+    setBusy(false);
+  }
+}
+
+el.form.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const query = el.q.value.trim();
+  if (query) search(query);
+});
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "/" && document.activeElement !== el.q) {
+    event.preventDefault();
+    el.q.focus();
+  }
+});
+
+(async function init() {
+  try {
+    const response = await fetch("/api/sources");
+    const payload = await response.json();
+    state.sources = payload.sources || [];
+  } catch (err) {
+    state.sources = [];
+  }
+  renderFilters();
+  if (!location.search) {
+    const hint = document.createElement("li");
+    hint.className = "hint";
+    hint.innerHTML =
+      "Searches <strong>three public sources</strong> at once. Try <em>debian netinst</em>, " +
+      "<em>public domain films</em>, or <em>protein dataset</em>.";
+    el.results.appendChild(hint);
+  }
+  const params = new URLSearchParams(location.search);
+  const query = (params.get("q") || "").trim();
+  const source = params.get("source");
+  if (source && state.sources.some((item) => item.id === source)) {
+    state.source = source;
+    renderFilters();
+  }
+  if (query) {
+    el.q.value = query;
+    search(query);
+  } else {
+    el.q.focus();
+  }
+})();
+</script>
+</body>
+</html>

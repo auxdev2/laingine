@@ -4,7 +4,7 @@ A small search engine whose only job is to search torrents. It queries public
 sources that publish torrents on purpose, builds a real magnet link for every
 hit, and runs as a single Python file plus a static page on your own machine.
 
-![search results](docs/screenshot.png)
+![search results](screenshot.png)
 
 **Legal sources only.** The engine is limited to the Internet Archive, Academic
 Torrents, and the official Debian, Ubuntu and Fedora ISO mirrors. It does not

@@ -50,7 +50,7 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertIn("text/html", content_type)
         html = body.decode()
-        self.assertIn("torrent-search", html)
+        self.assertIn("laingine", html)
         self.assertIn("Copy magnet", html)
 
     def test_health(self):
